@@ -3,7 +3,7 @@
  * Plugin Name:       ISM URL Redirector
  * Plugin URI:        https://github.com/ismdevteam/ism-url-redirector
  * Description:       Override any site URL and force-redirect it before WordPress/WooCommerce routing. Bootstrap-powered admin UI, configuration stored as CSV inside the plugin folder.
- * Version:           1.0.8
+ * Version:           1.0.14
  * Author:            @ismdevteam
  * Author URI:        https://github.com/ismdevteam
  * License:           GPLv3
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class ISM_URL_Redirector {
 
-	const VERSION = '1.0.8';
+	const VERSION = '1.0.14';
 
 	private static $instance = null;
 
@@ -44,8 +44,9 @@ final class ISM_URL_Redirector {
 
 	/* ------------------------------------------------------------------ *
 	 *  Storage (CSV inside plugin folder, one item per line):
-	 *  enabled,path,target
-	 *  Example: 1,/buy/3840,https://widget.afisha.yandex.ru/w/sessions/...
+	 *  enabled,path,target[,expires]
+	 *  Example: 1,/?p=1,https://example.com/landing
+	 *  expires: "Y-m-d H:i" local time, empty = infinite (never expires).
 	 * ------------------------------------------------------------------ */
 
 	public static function csv_path() {
@@ -59,7 +60,7 @@ final class ISM_URL_Redirector {
 			return $items;
 		}
 		foreach ( file( $file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES ) as $line ) {
-			$row = str_getcsv( $line );
+			$row = str_getcsv( $line, ',', '"', '\\' );
 			if ( count( $row ) < 3 ) {
 				continue;
 			}
@@ -67,9 +68,46 @@ final class ISM_URL_Redirector {
 				'enabled' => '1' === $row[0] ? 1 : 0,
 				'path'    => $row[1],
 				'target'  => $row[2],
+				'expires' => isset( $row[3] ) ? trim( (string) $row[3] ) : '',
 			];
 		}
+
+		// Auto-disable expired items (persisted once, so tabs/counts stay correct).
+		$changed = false;
+		foreach ( $items as &$item ) {
+			if ( $item['enabled'] && self::is_expired( $item ) ) {
+				$item['enabled'] = 0;
+				$changed         = true;
+			}
+		}
+		unset( $item );
+		if ( $changed ) {
+			self::write_items( $items );
+		}
+
 		return $items;
+	}
+
+	public static function is_expired( $item ) {
+		if ( empty( $item['expires'] ) ) {
+			return false; // infinite by default
+		}
+		$ts = strtotime( $item['expires'] );
+		return $ts && $ts <= time();
+	}
+
+	public static function normalize_expires( $raw ) {
+		$raw = trim( (string) $raw );
+		if ( '' === $raw ) {
+			return '';
+		}
+		foreach ( [ 'd.m.Y H:i', 'Y-m-d H:i', 'Y-m-d H:i:s', 'd.m.Y H:i:s' ] as $fmt ) {
+			$dt = DateTime::createFromFormat( $fmt, $raw );
+			if ( $dt instanceof DateTime ) {
+				return $dt->format( 'Y-m-d H:i' );
+			}
+		}
+		return '';
 	}
 
 	public static function write_items( $items ) {
@@ -80,7 +118,7 @@ final class ISM_URL_Redirector {
 		}
 		flock( $fh, LOCK_EX );
 		foreach ( $items as $item ) {
-			fputcsv( $fh, [ $item['enabled'] ? '1' : '0', $item['path'], $item['target'] ] );
+			fputcsv( $fh, [ $item['enabled'] ? '1' : '0', $item['path'], $item['target'], isset( $item['expires'] ) ? $item['expires'] : '' ] );
 		}
 		flock( $fh, LOCK_UN );
 		fclose( $fh );
@@ -107,7 +145,7 @@ final class ISM_URL_Redirector {
 		}
 
 		foreach ( self::read_items() as $item ) {
-			if ( ! $item['enabled'] ) {
+			if ( ! $item['enabled'] || self::is_expired( $item ) ) {
 				continue;
 			}
 			$item_path = parse_url( $item['path'], PHP_URL_PATH ); // accept full URLs too
@@ -209,6 +247,20 @@ final class ISM_URL_Redirector {
 			self::VERSION,
 			true
 		);
+		// Embedded datetime scheduler (jQuery datetimepicker). Loaded in the head so
+		// the inline page script can initialize it immediately.
+		wp_enqueue_style(
+			'ism-urlr-datetimepicker',
+			plugin_dir_url( __FILE__ ) . 'assets/css/jquery.datetimepicker.css',
+			[],
+			self::VERSION
+		);
+		wp_enqueue_script(
+			'ism-urlr-datetimepicker',
+			plugin_dir_url( __FILE__ ) . 'assets/js/jquery.datetimepicker.full.min.js',
+			[ 'jquery' ],
+			self::VERSION
+		);
 	}
 
 	private function back( $args = [] ) {
@@ -267,7 +319,7 @@ final class ISM_URL_Redirector {
 			}
 		}
 
-		$item = [ 'enabled' => 1, 'path' => $path, 'target' => $target ];
+		$item = [ 'enabled' => 1, 'path' => $path, 'target' => $target, 'expires' => self::normalize_expires( $_POST['expires'] ?? '' ) ];
 		if ( null !== $index && isset( $items[ $index ] ) ) {
 			$item['enabled'] = $items[ $index ]['enabled']; // keep switch state on edit
 			$items[ $index ] = $item;
@@ -334,6 +386,14 @@ final class ISM_URL_Redirector {
 					$changed++;
 				}
 			}
+		} elseif ( 'expire' === $op ) {
+			$expires = self::normalize_expires( $_POST['expires'] ?? '' );
+			foreach ( $indexes as $i ) {
+				if ( isset( $items[ $i ] ) && ( $items[ $i ]['expires'] ?? '' ) !== $expires ) {
+					$items[ $i ]['expires'] = $expires; // expired dates get auto-disabled on next read
+					$changed++;
+				}
+			}
 		} else {
 			$this->back( [ 'ism_urlr_notice' => 'error' ] );
 		}
@@ -370,6 +430,7 @@ final class ISM_URL_Redirector {
 				'enabled' => ! empty( $row['enabled'] ) ? 1 : 0,
 				'path'    => $path,
 				'target'  => $target,
+				'expires' => self::normalize_expires( $row['expires'] ?? '' ),
 			];
 		}
 

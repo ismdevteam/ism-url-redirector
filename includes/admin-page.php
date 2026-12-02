@@ -39,6 +39,22 @@ $notices = [
 .ism-urlr .wp-list-table.striped>tbody>tr:nth-of-type(odd){background:#1C2128}
 .ism-urlr .wp-list-table>tbody>tr:hover{background:rgba(222,209,255,.06)}
 .ism-urlr #ism-urlr-pane-settings .description{color:#7E8898}
+/* datetime scheduler popup - dark, same palette as the modals */
+.xdsoft_datetimepicker{background:#1E2134;border:1px solid #464646;box-shadow:0 5px 15px rgba(0,0,0,.5);padding:8px}
+.xdsoft_datetimepicker .xdsoft_calendar th{background:#514A64;color:#F5F5F6;border:1px solid #464646;text-shadow:none}
+.xdsoft_datetimepicker .xdsoft_calendar td{background:#2A2A2A;color:#F5F5F6;border:1px solid #464646;text-shadow:none}
+.xdsoft_datetimepicker .xdsoft_calendar td.xdsoft_other_month,.xdsoft_datetimepicker .xdsoft_calendar td.xdsoft_disabled{color:#7E8898}
+.xdsoft_datetimepicker .xdsoft_calendar td:hover,.xdsoft_datetimepicker .xdsoft_timepicker .xdsoft_time_box>div>div:hover{background:#514A64;color:#F5F5F6}
+.xdsoft_datetimepicker .xdsoft_calendar td.xdsoft_default,.xdsoft_datetimepicker .xdsoft_calendar td.xdsoft_current,.xdsoft_datetimepicker .xdsoft_timepicker .xdsoft_time_box>div>div.xdsoft_current{background:#FF5925;color:#fff;box-shadow:none}
+.xdsoft_datetimepicker .xdsoft_timepicker .xdsoft_time_box{border:1px solid #464646}
+.xdsoft_datetimepicker .xdsoft_timepicker .xdsoft_time_box>div>div{background:#2A2A2A;color:#F5F5F6;border-bottom:1px solid #464646;text-shadow:none}
+.xdsoft_datetimepicker .xdsoft_label{color:#F5F5F6;background:transparent;text-shadow:none}
+.xdsoft_datetimepicker .xdsoft_label>span{background:#2A2A2A;color:#F5F5F6;border:1px solid #464646;text-shadow:none}
+.xdsoft_datetimepicker .xdsoft_label>.xdsoft_select{background:#1E2134;border:1px solid #464646}
+.xdsoft_datetimepicker .xdsoft_label>.xdsoft_select>div>div{color:#F5F5F6;background:#1E2134;text-shadow:none}
+.xdsoft_datetimepicker .xdsoft_label>.xdsoft_select>div>div:hover{background:#514A64}
+.xdsoft_datetimepicker .xdsoft_calendar .xdsoft_prev,.xdsoft_datetimepicker .xdsoft_calendar .xdsoft_next,.xdsoft_datetimepicker .xdsoft_calendar .xdsoft_today,.xdsoft_datetimepicker .xdsoft_calendar .xdsoft_default,.xdsoft_datetimepicker .xdsoft_timepicker .xdsoft_prev,.xdsoft_datetimepicker .xdsoft_timepicker .xdsoft_next{background-color:#514A64;opacity:1}
+.xdsoft_datetimepicker .xdsoft_calendar .xdsoft_prev:hover,.xdsoft_datetimepicker .xdsoft_calendar .xdsoft_next:hover,.xdsoft_datetimepicker .xdsoft_calendar .xdsoft_today:hover,.xdsoft_datetimepicker .xdsoft_timepicker .xdsoft_prev:hover,.xdsoft_datetimepicker .xdsoft_timepicker .xdsoft_next:hover{background-color:#FF5925}
 .ism-urlr-grid .row{margin:0;padding:6px 8px;border-top:1px solid #464646;word-wrap:break-word}
 .ism-urlr-grid .ism-urlr-head{border-top:0}
 .ism-urlr-head>div{background:#514A64;color:#F5F5F6;padding:6px 8px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
@@ -115,6 +131,7 @@ $notices = [
 			<button type="button" class="btn btn-sm btn-outline-primary" id="ism-urlr-bulk-enable" onclick="ismUrlrBulk('enable')" disabled>Enable</button>
 			<button type="button" class="btn btn-sm btn-outline-primary" id="ism-urlr-bulk-disable" onclick="ismUrlrBulk('disable')" disabled>Disable</button>
 			<button type="button" class="btn btn-sm btn-outline-danger" id="ism-urlr-bulk-delete" onclick="ismUrlrBulk('delete')" disabled>Delete</button>
+			<button type="button" class="btn btn-sm btn-outline-primary" id="ism-urlr-bulk-expire" data-bs-toggle="modal" data-bs-target="#ismUrlrExpModal" disabled>Expiration…</button>
 			<span style="border-left:1px solid #464646;height:24px;"></span>
 			<button type="button" class="btn btn-sm btn-outline-primary" id="ism-urlr-undo" onclick="ismUrlrUndo()" title="Undo last change" disabled>&#8630; Undo</button>
 			<button type="button" class="btn btn-sm btn-outline-primary" id="ism-urlr-redo" onclick="ismUrlrRedo()" title="Redo" disabled>&#8631; Redo</button>
@@ -138,14 +155,16 @@ $notices = [
 				<div id="ism-urlr-selmode" style="font-size:9px;font-weight:400;color:#DED1FF;"></div>
 			</div>
 			<div class="col-1">#</div>
-			<div class="col-4">URL to override (current domain: <?php echo esc_html( $host ); ?>)</div>
+			<div class="col-3">URL to override (current domain: <?php echo esc_html( $host ); ?>)</div>
 			<div class="col-3">Force redirect to</div>
 			<div class="col-1 text-center">On/Off</div>
 			<div class="col-2">Actions</div>
+			<div class="col-1">Expiration</div>
 			<?php else : ?>
 			<div class="col-1">#</div>
-			<div class="col-6">URL to override (current domain: <?php echo esc_html( $host ); ?>)</div>
-			<div class="col-5">Force redirect to</div>
+			<div class="col-5">URL to override (current domain: <?php echo esc_html( $host ); ?>)</div>
+			<div class="col-4">Force redirect to</div>
+			<div class="col-2">Expiration</div>
 			<?php endif; ?>
 		</div>
 		<div class="ism-urlr-body">
@@ -165,7 +184,7 @@ $notices = [
 						data-enabled="<?php echo (int) $item['enabled']; ?>" style="cursor:pointer;" onchange="ismUrlrSelChanged()">
 				</div>
 				<div class="col-1"><?php echo $i + 1; ?></div>
-				<div class="col-4">
+				<div class="col-3">
 					<a href="<?php echo esc_url( $full ); ?>" target="_blank"><?php echo esc_html( $full ); ?></a><br>
 					<small class="text-muted">path: <code><?php echo esc_html( $item['path'] ); ?></code></small>
 				</div>
@@ -187,14 +206,26 @@ $notices = [
 					<a class="btn btn-sm btn-outline-danger" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=ism_urlr_delete&index=' . $i ), 'ism_urlr_delete' ) ); ?>"
 						onclick="return confirm('Delete this item?') && ismUrlrSnapshot();">Delete</a>
 				</div>
+				<?php $exp_display = $item['expires'] ? date_i18n( 'd.m.Y H:i', strtotime( $item['expires'] ) ) : ''; ?>
+				<div class="col-1 d-flex align-items-center gap-1">
+					<input type="text" class="form-control form-control-sm ism-urlr-exp" data-index="<?php echo $i; ?>"
+						value="<?php echo esc_attr( $exp_display ); ?>" placeholder="∞" readonly
+						style="font-size:11px;cursor:pointer;<?php echo ISM_URL_Redirector::is_expired( $item ) ? 'color:#ff7b72;border-color:#ff7b72;' : ''; ?>"
+						title="<?php echo ISM_URL_Redirector::is_expired( $item ) ? 'EXPIRED — item auto-disabled' : 'Click to pick a date. Empty = infinite (never expires)'; ?>">
+					<?php if ( $item['expires'] ) : ?>
+						<button type="button" class="btn btn-sm btn-outline-danger" style="padding:0 6px;line-height:1.4;"
+							title="Clear expiration (infinite)" onclick="ismUrlrRowExpire(<?php echo $i; ?>, '')">&times;</button>
+					<?php endif; ?>
+				</div>
 				<?php else : ?>
 				<?php $ro_n++; ?>
 				<div class="col-1"><?php echo $ro_n; ?></div>
-				<div class="col-6">
+				<div class="col-5">
 					<a href="<?php echo esc_url( $full ); ?>" target="_blank"><?php echo esc_html( $full ); ?></a><br>
 					<small class="text-muted">path: <code><?php echo esc_html( $item['path'] ); ?></code></small>
 				</div>
-				<div class="col-5"><a href="<?php echo esc_url( $item['target'] ); ?>" target="_blank"><?php echo esc_html( $item['target'] ); ?></a></div>
+				<div class="col-4"><a href="<?php echo esc_url( $item['target'] ); ?>" target="_blank"><?php echo esc_html( $item['target'] ); ?></a></div>
+				<div class="col-2"><?php echo $item['expires'] ? esc_html( date_i18n( 'd.m.Y H:i', strtotime( $item['expires'] ) ) ) : '∞'; ?></div>
 				<?php endif; ?>
 			</div>
 			<?php endforeach; ?>
@@ -217,10 +248,9 @@ $notices = [
 			Control which WordPress users can view the ISM URL Redirector page in read-only mode.
 		</p>
 		<p class="description" style="max-width: 900px;">
-			Only users with the capability <code>edit_products</code> appear below — the same pool the booking
-			User Access settings use. Administrators (<code>manage_options</code>) always have full access and are
-			not listed. Assigned users see the General / Enabled / Disabled tabs with no editing controls
-			(no add, edit, delete, toggle, import, bulk or undo/redo) and can export the list as CSV.
+			Only users with the capability <code>edit_products</code> appear below. Administrators
+			(<code>manage_options</code>) always have full access and are not listed. Assigned users see
+			the Enabled tab with no editing controls and can export the list as CSV.
 		</p>
 
 		<?php if ( empty( $assignable ) ) : ?>
@@ -296,13 +326,14 @@ $notices = [
 						WordPress routing, WooCommerce, the theme and other plugins never get to handle the URL.</p>
 					<p>The response is a <code>302 Found</code> and the request terminates immediately.</p>
 					<p>Matching is case-insensitive and ignores query strings and trailing slashes:<br>
-						<code>/Buy/3840</code>, <code>/buy/3840?x=1</code> and <code>/buy/3840/</code> all match <code>/buy/3840</code>.</p>
+						<code>/Page/123</code>, <code>/page/123?x=1</code> and <code>/page/123/</code> all match <code>/page/123</code>.</p>
 					<p>The admin area (<code>/wp-admin/*</code>), AJAX, cron and XML-RPC requests are never intercepted.</p>
 					<hr>
 					<p>Configuration is stored inside the plugin folder as a CSV file — one item per line:</p>
-					<p><code>enabled,path,target</code><br>
+					<p><code>enabled,path,target,expires</code><br>
 						<span class="small">1 = enabled, 0 = disabled (the on/off switch); path may be a path or full URL;
-							target may be a full URL or a site path like <code>/wp-admin/</code>.</span></p>
+							target may be a full URL or a site path like <code>/wp-admin/</code>;
+							expires is an optional <code>Y-m-d H:i</code> datetime — empty means infinite, and once it passes the item is automatically disabled.</span></p>
 				</div>
 				<div class="modal-footer">
 					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
@@ -310,6 +341,32 @@ $notices = [
 			</div>
 		</div>
 	</div>
+
+	<!-- Bulk expiration modal -->
+	<?php if ( $can_edit ) : ?>
+	<div class="modal fade" id="ismUrlrExpModal" tabindex="-1">
+		<div class="modal-dialog">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h5 class="modal-title">Set expiration for selected items</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+				</div>
+				<div class="modal-body">
+					<label class="form-label">Expiration date &amp; time</label>
+					<input type="text" class="form-control" id="ism-urlr-exp-value" placeholder="d.m.Y H:i — empty = infinite">
+					<div class="form-text">Applied to all selected items. Leave empty (or press "Clear") for infinite — no expiration. Expired items are automatically disabled.</div>
+				</div>
+				<div class="modal-footer">
+					<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+					<button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal"
+						onclick="ismUrlrBulk('expire', '')">Clear (infinite)</button>
+					<button type="button" class="btn btn-primary" data-bs-dismiss="modal"
+						onclick="ismUrlrBulk('expire', document.getElementById('ism-urlr-exp-value').value)">Set</button>
+				</div>
+			</div>
+		</div>
+	</div>
+	<?php endif; ?>
 
 	<!-- Add / Edit modal -->
 	<?php if ( $can_edit ) : ?>
@@ -336,6 +393,12 @@ $notices = [
 							<label class="form-label">Where to force-redirect</label>
 							<input type="text" class="form-control" name="target_url" id="ism-urlr-target" required
 								placeholder="https://example.com or /wp-admin/">
+						</div>
+						<div class="mb-3">
+							<label class="form-label">Expiration (optional)</label>
+							<input type="text" class="form-control" name="expires" id="ism-urlr-expires"
+								placeholder="d.m.Y H:i — empty = infinite">
+							<div class="form-text">When this date passes, the item is automatically disabled.</div>
 						</div>
 					</div>
 					<div class="modal-footer">
@@ -364,16 +427,24 @@ var ISM_URLR_NONCE_RESTORE = <?php echo wp_json_encode( wp_create_nonce( 'ism_ur
 var ISM_URLR_NONCE_ACCESS = <?php echo wp_json_encode( wp_create_nonce( 'ism_urlr_access' ) ); ?>;
 
 function ismUrlrFill(index) {
-	var path = '', target = '';
+	var path = '', target = '', expires = '';
 	if (index >= 0 && ISM_URLR_ITEMS[index]) {
 		path   = ISM_URLR_ITEMS[index].path;
 		target = ISM_URLR_ITEMS[index].target;
+		expires = ismUrlrExpDisplay(ISM_URLR_ITEMS[index].expires || '');
 	}
 	document.getElementById('ism-urlr-index').value   = (index >= 0) ? index : '';
 	document.getElementById('ism-urlr-path').value    = path;
 	document.getElementById('ism-urlr-target').value  = target;
+	document.getElementById('ism-urlr-expires').value = expires;
 	document.getElementById('ism-urlr-title').textContent = (index >= 0) ? 'Edit item #' + (index + 1) : 'Add item';
 	ismUrlrPreview();
+}
+
+/* stored "Y-m-d H:i" -> display "d.m.Y H:i" */
+function ismUrlrExpDisplay(v) {
+	var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(v || '');
+	return m ? (m[3] + '.' + m[2] + '.' + m[1] + ' ' + m[4] + ':' + m[5]) : (v || '');
 }
 
 function ismUrlrPreview() {
@@ -385,6 +456,38 @@ function ismUrlrPreview() {
 
 if (ISM_URLR_CAN_EDIT) {
 	document.getElementById('ism-urlr-path').addEventListener('input', ismUrlrPreview);
+
+	/* --- Embedded datetime scheduler --- */
+	function ismUrlrInitPickers() {
+		if (!(window.jQuery && jQuery.fn.datetimepicker)) return;
+		jQuery(function ($) {
+			$('.ism-urlr-exp, #ism-urlr-expires, #ism-urlr-exp-value').datetimepicker({
+				format: 'd.m.Y H:i',
+				step: 5,
+				closeOnDateSelect: false,
+				allowBlank: true,
+				onChangeDateTime: function (ct, $input) {
+					$input.trigger('change');
+				}
+			});
+
+			// Inline row inputs save on change — but only when the value really changed,
+			// so a plain click/blur never reloads the page.
+			$('.ism-urlr-exp').each(function () {
+				$(this).data('orig', (this.value || '').trim());
+			}).on('change', function () {
+				var v = (this.value || '').trim();
+				if (v === ($(this).data('orig') || '')) return;
+				$(this).data('orig', v);
+				ismUrlrRowExpire(this.dataset.index, v);
+			});
+		});
+	}
+	if (document.readyState === 'complete') {
+		ismUrlrInitPickers();
+	} else {
+		window.addEventListener('load', ismUrlrInitPickers);
+	}
 }
 
 /* --- Selection (checkbox column) --- */
@@ -450,7 +553,7 @@ function ismUrlrExport() {
 	});
 	if (!items.length) { alert('Nothing to export on this tab.'); return; }
 	var lines = items.map(function (it) {
-		return [it.enabled ? 1 : 0, it.path, it.target].map(ismUrlrCsvEsc).join(',');
+		return [it.enabled ? 1 : 0, it.path, it.target, it.expires || ''].map(ismUrlrCsvEsc).join(',');
 	});
 	var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
 	var name = 'redirects_' + d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) +
@@ -484,8 +587,15 @@ function ismUrlrParseCsv(text) {
 	text.split(/\r?\n/).forEach(function (line) {
 		if (!line.trim()) return;
 		var row = ismUrlrParseCsvLine(line);
-		if (row.length < 3 || '' === row[1].trim() || '' === row.slice(2).join(',').trim()) return;
-		items.push({ enabled: '1' === row[0].trim() ? 1 : 0, path: row[1], target: row.slice(2).join(',') });
+		if (row.length < 3 || '' === row[1].trim()) return;
+		var expires = '';
+		// Optional 4th field: expiration (the target itself may contain commas).
+		if (row.length >= 4 && /^\s*(\d{4}-\d{2}-\d{2}|\d{2}\.\d{2}\.\d{4})[ T]\d{2}:\d{2}(:\d{2})?\s*$/.test(row[row.length - 1])) {
+			expires = row.pop();
+		}
+		var target = row.slice(2).join(',');
+		if ('' === target.trim()) return;
+		items.push({ enabled: '1' === row[0].trim() ? 1 : 0, path: row[1], target: target, expires: expires });
 	});
 	return items;
 }
@@ -547,10 +657,11 @@ function ismUrlrSelChanged() {
 	if (!ISM_URLR_CAN_EDIT) return;
 	var boxes = ismUrlrBoxes();
 	var sel = boxes.filter(function (b) { return b.checked; });
-	var btn = function (id, dis) { document.getElementById(id).disabled = dis; };
+	var btn = function (id, dis) { var el = document.getElementById(id); if (el) el.disabled = dis; };
 	btn('ism-urlr-bulk-enable', !sel.length);
 	btn('ism-urlr-bulk-disable', !sel.length);
 	btn('ism-urlr-bulk-delete', !sel.length);
+	btn('ism-urlr-bulk-expire', !sel.length);
 	var cnt = document.getElementById('ism-urlr-selcount');
 	cnt.textContent = sel.length ? ('selected: ' + sel.length + ' / ' + boxes.length) : '';
 	var master = document.getElementById('ism-urlr-selall');
@@ -571,7 +682,7 @@ document.getElementById('ism-urlr-selall') && document.getElementById('ism-urlr-
 	ismUrlrSelChanged();
 });
 
-function ismUrlrBulk(op) {
+function ismUrlrBulk(op, expires) {
 	var sel = ismUrlrBoxes().filter(function (b) { return b.checked; });
 	if (!sel.length) return;
 	if ('delete' === op && !confirm('Delete ' + sel.length + ' selected item(s)?')) return;
@@ -582,12 +693,29 @@ function ismUrlrBulk(op) {
 	f.innerHTML =
 		'<input type="hidden" name="action" value="ism_urlr_bulk">' +
 		'<input type="hidden" name="_wpnonce" value="' + ISM_URLR_NONCE_BULK + '">' +
-		'<input type="hidden" name="bulk_op" value="' + op + '">';
+		'<input type="hidden" name="bulk_op" value="' + op + '">' +
+		('<input type="hidden" name="expires" value="' + (expires || '').replace(/"/g, '&quot;') + '">');
 	sel.forEach(function (b) {
 		var i = document.createElement('input');
 		i.type = 'hidden'; i.name = 'sel[]'; i.value = b.dataset.index;
 		f.appendChild(i);
 	});
+	document.body.appendChild(f);
+	f.submit();
+}
+
+/* Set expiration for a single row (inline input change) */
+function ismUrlrRowExpire(index, value) {
+	ismUrlrSnapshot();
+	var f = document.createElement('form');
+	f.method = 'post';
+	f.action = ISM_URLR_ADMIN_POST;
+	f.innerHTML =
+		'<input type="hidden" name="action" value="ism_urlr_bulk">' +
+		'<input type="hidden" name="_wpnonce" value="' + ISM_URLR_NONCE_BULK + '">' +
+		'<input type="hidden" name="bulk_op" value="expire">' +
+		'<input type="hidden" name="sel[]" value="' + index + '">' +
+		'<input type="hidden" name="expires" value="' + String(value).replace(/"/g, '&quot;') + '">';
 	document.body.appendChild(f);
 	f.submit();
 }
